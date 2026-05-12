@@ -1,0 +1,65 @@
+# ── Python ─────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# ── Virtual Environment ───────────────────────────────────
+.venv/
+venv/
+env/
+
+# ── IDE ────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── OS ─────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── ML / Large Files ──────────────────────────────────────
+# Model weights (use Git LFS for ones you want tracked)
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.bin
+
+# Generated audio outputs
+outputs/
+generated_output/
+
+# Preprocessed data
+preprocessed_tensors/
+*.zip
+
+# ── Data (large datasets) ─────────────────────────────────
+data/*.csv
+data/*.mp3
+data/*.wav
+data/*.flac
+
+# ── Jupyter ────────────────────────────────────────────────
+.ipynb_checkpoints/
+
+# ── Environment / Secrets ─────────────────────────────────
+.env
+*.pem
+*.key
+vast_ai/
+
+# ── Logs ───────────────────────────────────────────────────
+*.log
+logs/
+ACE-Step-1.5/
+final_lora/
+
+docs/.venv/
+node_modules/

@@ -1,0 +1,7 @@
+well, actually I have the evaluation criterias, i want to make the wow effect, 
+
+actually we are planning to use the ukrainian songs, i have an idea for ukrainian wedding for the final presentation:
+
+create like we have words but we want to add the music and cover our presentation into it. 
+
+but firstly i want to finilise my project, the first think we have to create the project structure, i have the /Users/lilianamirchuk/Desktop/it_jim_genai_course/audio_project 

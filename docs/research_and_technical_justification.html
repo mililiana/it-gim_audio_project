@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lyric-to-Melody Generator — Research & Technical Justification</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #faf9f7;
+    --surface: #ffffff;
+    --border: #e4e0da;
+    --text: #1a1a1a;
+    --text-dim: #5a5a5a;
+    --accent: #2d5a9e;
+    --accent-light: #eef3fa;
+    --green: #1a7a4c;
+    --green-bg: #edf7f1;
+    --orange: #b35c00;
+    --orange-bg: #fef5eb;
+    --red: #b33030;
+    --red-bg: #fdf0f0;
+    --purple: #6b3fa0;
+    --purple-bg: #f4f0fa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { max-width: 820px; margin: 0 auto; padding: 48px 24px 100px; }
+
+  /* Header */
+  .doc-header {
+    border-bottom: 2px solid var(--text);
+    padding-bottom: 28px;
+    margin-bottom: 48px;
+  }
+
+  .doc-header .label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  .doc-header .subtitle {
+    font-size: 16px;
+    color: var(--text-dim);
+    max-width: 600px;
+  }
+
+  /* Part headers */
+  .part-header {
+    margin-top: 56px;
+    margin-bottom: 32px;
+    padding: 20px 24px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-light);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .part-header .part-num {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .part-header h2 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  /* Section headers */
+  h3 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin-top: 36px;
+    margin-bottom: 14px;
+    color: var(--text);
+  }
+
+  h4 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 24px;
+    margin-bottom: 10px;
+  }
+
+  p { margin-bottom: 14px; font-size: 15px; }
+
+  /* Stat cards */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 20px 0 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+
+  .stat-card .stat-value {
+    font-family: 'Source Serif 4', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+
+  .stat-card .stat-label {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  .stat-card .stat-source {
+    font-size: 11px;
+    color: #999;
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  /* Reference links */
+  .ref {
+    font-size: 11px;
+    vertical-align: super;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ref:hover { text-decoration: underline; }
+
+  /* Comparison table */
+  .comp-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13.5px;
+    margin: 16px 0 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .comp-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 12px 14px;
+    background: #f5f3ef;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .comp-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #f0ede8;
+    vertical-align: top;
+    line-height: 1.5;
+  }
+
+  .comp-table tr:last-child td { border-bottom: none; }
+
+  .comp-table .winner {
+    background: var(--green-bg);
+    font-weight: 600;
+  }
+
+  .comp-table .weak {
+    background: var(--red-bg);
+    color: var(--red);
+  }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+
+  .tag-green { background: var(--green-bg); color: var(--green); }
+  .tag-red { background: var(--red-bg); color: var(--red); }
+  .tag-orange { background: var(--orange-bg); color: var(--orange); }
+  .tag-purple { background: var(--purple-bg); color: var(--purple); }
+  .tag-blue { background: var(--accent-light); color: var(--accent); }
+
+  /* Callout */
+  .callout {
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 20px 0;
+    font-size: 14.5px;
+  }
+
+  .callout-blue { background: var(--accent-light); border-left: 4px solid var(--accent); }
+  .callout-green { background: var(--green-bg); border-left: 4px solid var(--green); }
+  .callout-orange { background: var(--orange-bg); border-left: 4px solid var(--orange); }
+
+  .callout strong { display: block; margin-bottom: 4px; }
+
+  /* References section */
+  .references {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 2px solid var(--text);
+  }
+
+  .references h3 { margin-top: 0; }
+
+  .ref-list {
+    list-style: none;
+    padding: 0;
+    margin-top: 12px;
+  }
+
+  .ref-list li {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    padding-left: 28px;
+    position: relative;
+    line-height: 1.55;
+  }
+
+  .ref-list li::before {
+    content: attr(data-num);
+    position: absolute;
+    left: 0;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  .ref-list a {
+    color: var(--accent);
+    text-decoration: none;
+    word-break: break-all;
+  }
+
+  .ref-list a:hover { text-decoration: underline; }
+
+  /* Pipeline diagram */
+  .pipeline-flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 24px 0;
+    overflow-x: auto;
+  }
+
+  .pf-stage {
+    flex: 1;
+    min-width: 160px;
+    padding: 16px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .pf-arrow {
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    color: #bbb;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .pf-stage .pf-num {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .pf-stage h5 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .pf-stage p {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 0;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 28px; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .pipeline-flow { flex-direction: column; }
+    .pf-arrow { transform: rotate(90deg); padding: 4px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="doc-header">
+    <div class="label">Gen AI Course — Final Project Research</div>
+    <h1>Lyric-to-Melody Generator</h1>
+    <p class="subtitle">Part I: Market relevance & problem validation with statistics. Part II: Technical architecture justification with model comparison and source references.</p>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- PART I: WHY THIS IS NEEDED -->
+  <!-- ============================================ -->
+  <div class="part-header">
+    <div class="part-num">Part I</div>
+    <h2>Why Is This Needed? Market Context & Problem Validation</h2>
+  </div>
+
+  <h3>1.1 The Creator Economy Demands Music — But Can't Make It</h3>
+
+  <p>The explosive growth of short-form video platforms has created an unprecedented demand for original, mood-appropriate music. According to Epidemic Sound's 2025 Creator Economy Report (surveying 3,000 professional content creators across the UK and US), <strong>94% of content creators say music is essential for making their content more engaging and discoverable</strong>, and 97% actively adapt their music strategy to fit their content.<a href="#ref1" class="ref">[1]</a></p>
+
+  <p>Meanwhile, the global content creator economy keeps expanding. According to industry data, about 65% of video creators have adopted AI tools, but the bottleneck remains: finding or creating music that matches the emotional tone of their content.<a href="#ref2" class="ref">[2]</a></p>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">94%</div>
+      <div class="stat-label">of content creators say music is essential for engagement</div>
+      <div class="stat-source">Epidemic Sound, 2025 <a href="#ref1" class="ref">[1]</a></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">$2.9B</div>
+      <div class="stat-label">AI music generation platform market in 2025, projected to reach $18.6B by 2034</div>
+      <div class="stat-source">DataIntelo, 2025 <a href="#ref3" class="ref">[3]</a></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">~60%</div>
+      <div class="stat-label">of music producers and musicians now integrate AI tools into their creative process</div>
+      <div class="stat-source">Music Mentor, 2025 <a href="#ref4" class="ref">[4]</a></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">82%</div>
+      <div class="stat-label">of listeners cannot distinguish AI-composed music from human compositions</div>
+      <div class="stat-source">ArtSmart AI, 2024 <a href="#ref5" class="ref">[5]</a></div>
+    </div>
+  </div>
+
+  <h3>1.2 The Independent Artist Boom</h3>
+
+  <p>The structural shift in the music industry is massive. Independent artists' share of global recorded music has grown from roughly 30% in 2020 to over 40% by 2025.<a href="#ref6" class="ref">[6]</a> The independent artists market is projected to reach $170.91 billion in 2026 and $233.31 billion by 2031.<a href="#ref7" class="ref">[7]</a> These independent creators often work without professional producers — they write lyrics but lack the tools and skills to compose melodies and arrange instrumentation.</p>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">40%+</div>
+      <div class="stat-label">independent artists' share of global recorded music revenue in 2025 (up from 30% in 2020)</div>
+      <div class="stat-source">Orphiq, 2026 <a href="#ref6" class="ref">[6]</a></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">$171B</div>
+      <div class="stat-label">independent artists market size in 2026, growing at 6.42% CAGR</div>
+      <div class="stat-source">Mordor Intelligence, 2026 <a href="#ref7" class="ref">[7]</a></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">11.3M+</div>
+      <div class="stat-label">artist profiles tracked on digital platforms (Chartmetric, 2024) — with ~4,600 new artists added daily</div>
+      <div class="stat-source">Badenstock Artists, 2025 <a href="#ref8" class="ref">[8]</a></div>
+    </div>
+  </div>
+
+  <h3>1.3 The AI Music Generation Explosion</h3>
+
+  <p>The generative AI in music market was estimated at $2.9 billion in 2025 and is growing at a CAGR of 22–30% depending on the source.<a href="#ref3" class="ref">[3]</a><a href="#ref9" class="ref">[9]</a> Suno, one of the leading commercial AI music platforms, reached 2 million paid subscribers and $300 million ARR in February 2026 — a 404% year-over-year increase — making it one of the fastest-scaling consumer SaaS products in history.<a href="#ref10" class="ref">[10]</a> Deezer reported that 18% of all uploads to their platform are now fully AI-generated tracks.<a href="#ref10" class="ref">[10]</a></p>
+
+  <h3>1.4 The Gap We Fill</h3>
+
+  <div class="callout callout-blue">
+    <strong>The Problem:</strong>
+    Existing AI music tools (Suno, Udio, ACE-Step used directly) require users to manually specify genre, mood, tempo, and instrumentation. The user has to <em>know</em> what musical style fits their lyrics. A poet writing melancholic verse might pick "pop" because they don't know "slow ballad, piano, minor key, 70 BPM" is what they need. The result: a mismatch between the emotional content of the text and the generated music.
+  </div>
+
+  <div class="callout callout-green">
+    <strong>Our Solution:</strong>
+    We insert an NLP intelligence layer that automatically reads the mood and emotion of lyrics, then translates those emotions into optimal musical parameters. The user's only input is their lyrics. The pipeline handles the rest: emotion detection → musical parameter mapping → structured prompt construction → music generation. The output is a song where the melody, tempo, genre, and instrumentation genuinely match what the words convey.
+  </div>
+
+  <p><strong>Target audience:</strong> Independent songwriters/lyricists without music composition skills, content creators needing mood-matched background music, poetry enthusiasts who want to hear their words as songs, hobbyists experimenting with creative expression.</p>
+
+  <!-- ============================================ -->
+  <!-- PART II: TECHNICAL JUSTIFICATION -->
+  <!-- ============================================ -->
+  <div class="part-header" style="margin-top:64px;">
+    <div class="part-num">Part II</div>
+    <h2>Technical Architecture & Model Selection Justification</h2>
+  </div>
+
+  <h3>2.1 Pipeline Overview</h3>
+
+  <p>The system is a 4-stage pipeline. Each stage uses a distinct model or technique, chosen after evaluating alternatives. The key design principle is separation of concerns: NLP handles understanding, a mapping layer handles translation, and a dedicated music model handles generation.</p>
+
+  <div class="pipeline-flow">
+    <div class="pf-stage" style="border-color:var(--green);">
+      <div class="pf-num">Stage 1</div>
+      <h5 style="color:var(--green)">Lyric Analysis</h5>
+      <p>DistilRoBERTa emotion classifier + rule-based structure parser</p>
+    </div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-stage" style="border-color:var(--purple);">
+      <div class="pf-num">Stage 2</div>
+      <h5 style="color:var(--purple)">Mood Mapping</h5>
+      <p>Emotion → genre, tempo, instruments, vocal style</p>
+    </div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-stage" style="border-color:var(--orange);">
+      <div class="pf-num">Stage 3</div>
+      <h5 style="color:var(--orange)">Generation</h5>
+      <p>ACE-Step v1.5 with structured caption + lyrics</p>
+    </div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-stage" style="border-color:var(--accent);">
+      <div class="pf-num">Stage 4</div>
+      <h5 style="color:var(--accent)">Web UI</h5>
+      <p>Gradio interface with emotion viz + audio playback</p>
+    </div>
+  </div>
+
+  <!-- STAGE 1 -->
+  <h3>2.2 Stage 1: Emotion Detection — Model Selection</h3>
+
+  <h4>Chosen model: <code>j-hartmann/emotion-english-distilroberta-base</code></h4>
+
+  <p>This is a fine-tuned checkpoint of DistilRoBERTa-base that classifies text into Ekman's 6 basic emotions plus a neutral class: anger, disgust, fear, joy, neutral, sadness, surprise. It was trained on a balanced subset of 6 diverse datasets (~20k observations total) spanning Twitter, Reddit, student self-reports, and TV dialogue transcripts. Evaluation accuracy is 66% (vs. a random-chance baseline of 14%).<a href="#ref11" class="ref">[11]</a></p>
+
+  <h4>Why this model over alternatives?</h4>
+
+  <table class="comp-table">
+    <tr>
+      <th>Model</th>
+      <th>Emotions</th>
+      <th>Size</th>
+      <th>Speed</th>
+      <th>Suitability for Pipeline</th>
+    </tr>
+    <tr>
+      <td><strong>DistilRoBERTa-base (Hartmann)</strong></td>
+      <td class="winner">7 classes (Ekman + neutral)</td>
+      <td class="winner">~329 MB, CPU-friendly</td>
+      <td class="winner">Fast (distilled)</td>
+      <td class="winner">Best fit — lightweight, diverse training data, well-validated</td>
+    </tr>
+    <tr>
+      <td>RoBERTa-large (Hartmann)</td>
+      <td>7 classes</td>
+      <td class="weak">~1.4 GB</td>
+      <td>Slower</td>
+      <td>Better accuracy but 4× larger — overkill for a pipeline component</td>
+    </tr>
+    <tr>
+      <td>BERT-base (GoEmotions)</td>
+      <td>28 classes</td>
+      <td>~440 MB</td>
+      <td>Medium</td>
+      <td>Too many fine-grained classes (28 emotions hard to map to musical styles)</td>
+    </tr>
+    <tr>
+      <td>VADER / TextBlob</td>
+      <td class="weak">Positive/Negative only</td>
+      <td class="winner">Tiny</td>
+      <td class="winner">Instant</td>
+      <td class="weak">Too coarse — can't distinguish sadness from anger from fear</td>
+    </tr>
+    <tr>
+      <td>GPT/Claude API call</td>
+      <td>Flexible</td>
+      <td class="weak">Cloud-dependent</td>
+      <td class="weak">Latency + cost</td>
+      <td>Powerful but adds dependency, latency, and cost to each generation</td>
+    </tr>
+  </table>
+
+  <div class="callout callout-orange">
+    <strong>Key justification:</strong>
+    The Hartmann DistilRoBERTa model hits the sweet spot: its 7-class taxonomy maps naturally to distinct musical moods (joy→upbeat, sadness→ballad, anger→rock, fear→dark ambient, etc.), it's small enough to run on CPU without impacting the pipeline's speed, and it's trained on diverse text types — not just tweets or reviews — which makes it more robust for handling poetry-like and lyrical text. Reference: Hartmann, J. (2022). Emotion English DistilRoBERTa-base. <a href="https://huggingface.co/j-hartmann/emotion-english-distilroberta-base" style="color:var(--accent)">HuggingFace</a>. arXiv: 2210.00434<a href="#ref11" class="ref">[11]</a>
+  </div>
+
+  <!-- STAGE 3 -->
+  <h3>2.3 Stage 3: Music Generation — Model Selection</h3>
+
+  <h4>Chosen model: ACE-Step v1.5 (turbo variant)</h4>
+
+  <p>ACE-Step is an open-source foundation model for music generation developed by ACE Studio and StepFun. It uses a hybrid architecture combining a Language Model (LM) as a planner with a Diffusion Transformer (DiT) for audio synthesis. The LM transforms user prompts into structured song blueprints (metadata, structure, semantic codes), and the DiT generates 48kHz stereo audio conditioned on these blueprints.<a href="#ref12" class="ref">[12]</a><a href="#ref13" class="ref">[13]</a></p>
+
+  <p>The key technical innovation is the integration of diffusion-based generation with Sana's Deep Compression AutoEncoder (DCAE) and a lightweight linear transformer, plus MERT and m-hubert for semantic alignment (REPA) during training. This enables fast convergence and strong musical coherence.<a href="#ref12" class="ref">[12]</a></p>
+
+  <h4>Why ACE-Step over alternatives?</h4>
+
+  <table class="comp-table">
+    <tr>
+      <th>Criterion</th>
+      <th>ACE-Step v1.5</th>
+      <th>AudioCraft / MusicGen (Meta)</th>
+      <th>YuE</th>
+      <th>DiffRhythm</th>
+      <th>Suno / Udio</th>
+    </tr>
+    <tr>
+      <td><strong>Lyrics input</strong></td>
+      <td class="winner">Native dual input: caption + lyrics with vocal synthesis</td>
+      <td class="weak">No lyrics/vocal support — instrumental only</td>
+      <td class="winner">Excellent lyric alignment</td>
+      <td>Supports lyrics</td>
+      <td class="winner">Full lyrics support</td>
+    </tr>
+    <tr>
+      <td><strong>Speed</strong></td>
+      <td class="winner">&lt;2s on A100, &lt;10s on RTX 3090</td>
+      <td>Moderate (~30s for 30s audio)</td>
+      <td class="weak">Very slow (minutes per track)</td>
+      <td>Fast (diffusion)</td>
+      <td>Cloud, ~30-60s</td>
+    </tr>
+    <tr>
+      <td><strong>VRAM</strong></td>
+      <td class="winner">&lt;4 GB with offloading</td>
+      <td>~16 GB recommended</td>
+      <td class="weak">≥24 GB for full quality</td>
+      <td>Moderate</td>
+      <td>N/A (cloud)</td>
+    </tr>
+    <tr>
+      <td><strong>Open source</strong></td>
+      <td class="winner">MIT license</td>
+      <td class="winner">Apache 2.0</td>
+      <td class="winner">Open</td>
+      <td class="winner">Open</td>
+      <td class="weak">Closed source, paid API</td>
+    </tr>
+    <tr>
+      <td><strong>Musical coherence</strong></td>
+      <td class="winner">Strong (LM planning + DiT)</td>
+      <td>Good for short clips</td>
+      <td>Good but structural artifacts</td>
+      <td class="weak">Struggles with long-range structure</td>
+      <td class="winner">Commercial-grade</td>
+    </tr>
+    <tr>
+      <td><strong>Style control</strong></td>
+      <td class="winner">Genre, mood, instruments, tempo, vocal style via caption tags</td>
+      <td>Text prompt only</td>
+      <td>Limited</td>
+      <td>Style prompt</td>
+      <td>Text prompt</td>
+    </tr>
+    <tr>
+      <td><strong>Languages</strong></td>
+      <td class="winner">50+ languages</td>
+      <td>English-centric</td>
+      <td>Multiple</td>
+      <td>Multiple</td>
+      <td>Multiple</td>
+    </tr>
+    <tr>
+      <td><strong>Local deployment</strong></td>
+      <td class="winner">Full local (Gradio UI + REST API)</td>
+      <td class="winner">Full local</td>
+      <td>Local but resource-heavy</td>
+      <td>Local</td>
+      <td class="weak">Cloud only</td>
+    </tr>
+  </table>
+
+  <p>According to the ACE-Step technical report, in benchmark evaluations against Suno v3, Udio v1, Hailuo, YuE, and DiffRhythm, ACE-Step demonstrated competitive performance on style alignment (CLAP/Mulan scores), strong lyric alignment (Whisper forced alignment confidence), and mid-to-upper range aesthetic quality (Audiobox metrics) — while being dramatically faster (15× faster than LLM-based alternatives on A100).<a href="#ref12" class="ref">[12]</a></p>
+
+  <div class="callout callout-green">
+    <strong>Key justification for ACE-Step:</strong>
+    It is the only open-source model that combines all three requirements for our pipeline: (1) native lyrics-to-vocal generation, (2) fine-grained style control via caption/tags (which our mapping layer generates automatically), and (3) practical local deployment on consumer hardware. AudioCraft cannot synthesize vocals from lyrics, YuE is too slow for an interactive demo, and Suno/Udio are closed-source black boxes we cannot inspect or present as a technical solution. ACE-Step's dual-input format (caption + lyrics) maps perfectly to our pipeline's output from Stage 2.
+  </div>
+
+  <h4>ACE-Step architecture summary (for the presentation)</h4>
+
+  <p>The model works in two phases internally:<a href="#ref14" class="ref">[14]</a></p>
+  <p><strong>Phase 1 — Language Model (planner):</strong> Takes the user's caption and lyrics, generates structured metadata (genre, BPM, key, duration, song structure) via chain-of-thought reasoning, then produces semantic codes that encode the musical plan (composition, melody, orchestration).</p>
+  <p><strong>Phase 2 — Diffusion Transformer (DiT):</strong> Takes the semantic codes and generates 48kHz stereo audio through a latent diffusion process. Uses a convolutional VAE (DCAE) to compress audio into 64-dimensional latents at 25Hz, then denoises with a DiT conditioned on the LM's output.</p>
+
+  <!-- STAGE 1 supplement -->
+  <h3>2.4 Stage 2: Mood-to-Music Mapping — Approach Justification</h3>
+
+  <p>The mapping layer is a rules engine (configurable dictionary) that translates the 7 emotion classes + their confidence scores into ACE-Step's expected input format: a caption string containing genre tags, mood descriptors, instrument names, tempo (BPM), and vocal style keywords.</p>
+
+  <p>This approach is justified by research in multimodal music emotion recognition, which demonstrates that combining textual sentiment with musical parameters significantly improves mood-music alignment. Studies using the valence-arousal model (Russell's Circumplex, 1980) show that emotions can be mapped to a 2D space where valence (positive/negative) and arousal (high/low energy) directly correspond to musical characteristics like tempo, key, and instrumentation.<a href="#ref15" class="ref">[15]</a></p>
+
+  <p>The mapping is not arbitrary — it follows established music psychology: major keys and fast tempos correlate with joy/excitement; minor keys and slow tempos correlate with sadness; dissonance and high energy correlate with anger/fear. Our rules engine encodes these well-documented relationships.</p>
+
+  <h3>2.5 Stage 4: Interface — Gradio</h3>
+
+  <p>Gradio is chosen because ACE-Step itself ships with a Gradio-based interface, making integration natural. The Gradio framework provides audio playback widgets, real-time progress indicators, and easy deployment via <code>gradio share</code> for remote demos. Our custom interface adds an emotion visualization panel (bar chart of detected emotions) and an editable tags preview, so users can see and optionally adjust the auto-generated musical parameters before generation.</p>
+
+  <h3>2.6 Architecture Decisions Summary</h3>
+
+  <table class="comp-table">
+    <tr>
+      <th>Component</th>
+      <th>Choice</th>
+      <th>Key Reason</th>
+      <th>Reference</th>
+    </tr>
+    <tr>
+      <td>Emotion detection</td>
+      <td><strong>DistilRoBERTa (Hartmann)</strong></td>
+      <td>7-class Ekman taxonomy, CPU-friendly, diverse training data, ~329 MB</td>
+      <td><a href="#ref11" class="ref">[11]</a></td>
+    </tr>
+    <tr>
+      <td>Music generation</td>
+      <td><strong>ACE-Step v1.5 turbo</strong></td>
+      <td>Open-source, lyrics-native, fast, low VRAM, state-of-the-art quality</td>
+      <td><a href="#ref12" class="ref">[12]</a><a href="#ref13" class="ref">[13]</a></td>
+    </tr>
+    <tr>
+      <td>Mood mapping</td>
+      <td><strong>Rules engine (valence-arousal based)</strong></td>
+      <td>Grounded in music psychology, fully transparent, configurable</td>
+      <td><a href="#ref15" class="ref">[15]</a></td>
+    </tr>
+    <tr>
+      <td>Web interface</td>
+      <td><strong>Gradio</strong></td>
+      <td>Native ACE-Step compatibility, audio widgets, easy sharing</td>
+      <td><a href="#ref16" class="ref">[16]</a></td>
+    </tr>
+    <tr>
+      <td>Lyrics structure</td>
+      <td><strong>Rule-based parser</strong></td>
+      <td>Syllable counting, rhyme detection, section tagging — no model needed</td>
+      <td>—</td>
+    </tr>
+  </table>
+
+  <!-- ============================================ -->
+  <!-- REFERENCES -->
+  <!-- ============================================ -->
+  <div class="references">
+    <h3>References</h3>
+    <ol class="ref-list">
+      <li id="ref1" data-num="[1]">Epidemic Sound. "The Future of the Creator Economy Report 2025." Survey of 3,000 content creators, conducted by Censuswide, April–May 2025. <a href="https://www.epidemicsound.com/business/future-creator-economy-report-2025/">epidemicsound.com</a></li>
+
+      <li id="ref2" data-num="[2]">Spiralytics. "2025 Content Creator Economy: 71 Statistics & Key Insights." October 2025. <a href="https://www.spiralytics.com/blog/content-creator-statistics-2025/">spiralytics.com</a></li>
+
+      <li id="ref3" data-num="[3]">DataIntelo. "AI Music Generation Platform Market Research Report 2034." Market valued at $2.9B in 2025, projected $18.6B by 2034 at 22.9% CAGR. <a href="https://dataintelo.com/report/ai-music-generation-platform-market">dataintelo.com</a></li>
+
+      <li id="ref4" data-num="[4]">Music Mentor. "AI Music Statistics 2025: Trends, Insights, and Future Predictions." <a href="https://musicmentor.ai/ai-music-statistics-2025-trends-insights-and-future-predictions/">musicmentor.ai</a></li>
+
+      <li id="ref5" data-num="[5]">ArtSmart AI. "AI in Music Industry Statistics 2025: Market Growth & Trends." December 2024. <a href="https://artsmart.ai/blog/ai-in-music-industry-statistics/">artsmart.ai</a></li>
+
+      <li id="ref6" data-num="[6]">Orphiq. "The Music Industry in 2026: Trends and Opportunities." March 2026. Independent market share grown from ~30% (2020) to over 40% (2025). <a href="https://orphiq.com/resources/music-industry-2026-trends">orphiq.com</a></li>
+
+      <li id="ref7" data-num="[7]">Mordor Intelligence. "Independent Artists Market Size, Growth & 2031 Share." Market estimated at $170.91B in 2026, forecast $233.31B by 2031. January 2026. <a href="https://www.mordorintelligence.com/industry-reports/independent-artists">mordorintelligence.com</a></li>
+
+      <li id="ref8" data-num="[8]">Badenstock Artists. "How Big Is the Music Industry in 2025?" Chartmetric tracked 11.3M+ artist profiles in 2024 with ~4,600 new artists added daily. October 2025. <a href="https://artists.badenstock.com/how-big-is-the-music-industry-in-2025/">badenstock.com</a></li>
+
+      <li id="ref9" data-num="[9]">Grand View Research. "Generative AI In Music Market Size | Industry Report, 2030." Market estimated at $440M in 2023, projected $2,794.7M by 2030 at 30.4% CAGR. <a href="https://www.grandviewresearch.com/industry-analysis/generative-ai-in-music-market-report">grandviewresearch.com</a></li>
+
+      <li id="ref10" data-num="[10]">AI Video Bootcamp. "60+ Generative AI Statistics for Image, Video, and Audio Generation in 2026." Suno: 2M paid subscribers, $300M ARR (404% YoY). Deezer: 18% of uploads are AI-generated. <a href="https://aivideobootcamp.com/blog/generative-ai-media-statistics-2026/">aivideobootcamp.com</a></li>
+
+      <li id="ref11" data-num="[11]">Hartmann, J. (2022). "Emotion English DistilRoBERTa-base." Fine-tuned on 6 datasets (~20k observations), 66% evaluation accuracy. arXiv: 2210.00434. <a href="https://huggingface.co/j-hartmann/emotion-english-distilroberta-base">huggingface.co</a></li>
+
+      <li id="ref12" data-num="[12]">Gong, J., Zhao, W., Wang, S., Xu, S., Guo, J. (2025). "ACE-Step: A Step Towards Music Generation Foundation Model." arXiv: 2506.00045. <a href="https://arxiv.org/abs/2506.00045">arxiv.org</a></li>
+
+      <li id="ref13" data-num="[13]">Gong, J., Song, Y., Zhao, W., Wang, S., Xu, S., Guo, J. (2026). "ACE-Step 1.5: Pushing the Boundaries of Open-Source Music Generation." <a href="https://github.com/ace-step/ACE-Step-1.5">github.com/ace-step/ACE-Step-1.5</a></li>
+
+      <li id="ref14" data-num="[14]">Pons, J. (2026). "ACE-Step 1.5 Explained." Art in Tech newsletter. Detailed architecture walkthrough of LM + DiT hybrid. <a href="https://artintech.substack.com/p/ace-step-15-explained">artintech.substack.com</a></li>
+
+      <li id="ref15" data-num="[15]">Russell, J.A. (1980). "A Circumplex Model of Affect." Journal of Personality and Social Psychology, 39(6), 1161–1178. Referenced via PMC multi-modal song mood detection study. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8838547/">pmc.ncbi.nlm.nih.gov</a></li>
+
+      <li id="ref16" data-num="[16]">ACE-Step Gradio Guide. Official documentation for ACE-Step 1.5 Gradio UI and REST API. <a href="https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/GRADIO_GUIDE.md">github.com</a></li>
+    </ol>
+  </div>
+
+</div>
+</body>
+</html>
